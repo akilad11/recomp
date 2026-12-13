@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recomp</title>
+<meta name="claude:search" content="A personal fitness companion app for a body-recomposition plan. It has a daily checklist of meals and habits that saves as you tick it, the full meal plan with macros, the gym workout split with supersets and drop sets plus a travel bodyweight circuit, an 8-week recomp roadmap, and a progress log for weigh-ins and body-composition scans. A mobile-first tabbed app, like a simple fitness tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0C447C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recomp">
+<meta name="application-name" content="Recomp">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  /* Layout: mobile-first tabbed app, fixed header + bottom nav, scrolling panels. Palette consistent with the PDF kit (deep blue accent + semantic colours). */
+  :root{
+    --bg:#f4f3ee; --surface:#ffffff; --surface-2:#faf9f5; --line:#e2e0d7;
+    --ink:#20222a; --muted:#64636b;
+    --accent:#185FA5; --accent-dark:#0C447C; --accent-soft:#e6f1fb;
+    --green:#3B6D11; --green-soft:#e8f4e2;
+    --amber:#C87F20; --amber-soft:#faeeda;
+    --teal:#2A7872; --teal-soft:#e0f0ee;
+    --red:#C84545; --red-soft:#fcebeb;
+    --display:'Archivo',system-ui,sans-serif; --body:'Figtree',system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#15171c; --surface:#1e2127; --surface-2:#242830; --line:#313640;
+    --ink:#eceef2; --muted:#9a9ba4;
+    --accent:#4d94e0; --accent-dark:#2b6fb5; --accent-soft:#17283a;
+    --green:#8bc34a; --green-soft:#1d2a16;
+    --amber:#e0a84e; --amber-soft:#2e2514;
+    --teal:#5bb4aa; --teal-soft:#132724;
+    --red:#e07a7a; --red-soft:#2e1818;
+    color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#15171c; --surface:#1e2127; --surface-2:#242830; --line:#313640;
+    --ink:#eceef2; --muted:#9a9ba4;
+    --accent:#4d94e0; --accent-dark:#2b6fb5; --accent-soft:#17283a;
+    --green:#8bc34a; --green-soft:#1d2a16;
+    --amber:#e0a84e; --amber-soft:#2e2514;
+    --teal:#5bb4aa; --teal-soft:#132724;
+    --red:#e07a7a; --red-soft:#2e1818;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);
+    font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  h1,h2,h3,h4{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-0.01em}
+  .tnum{font-variant-numeric:tabular-nums}
+  button{font-family:inherit}
+
+  /* App shell */
+  .app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto;background:var(--bg);position:relative}
+  header.top{position:sticky;top:0;z-index:5;background:var(--accent-dark);color:#fff;
+    padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;}
+  header.top .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  header.top h1{font-size:19px;font-weight:800;color:#fff}
+  .phasepill{font-size:11px;font-weight:700;background:rgba(255,255,255,.16);color:#fff;
+    padding:4px 9px;border-radius:999px;white-space:nowrap}
+  .targets{display:flex;gap:14px;margin-top:9px;font-size:12.5px;color:#dce8f6;flex-wrap:wrap}
+  .targets b{color:#fff;font-weight:700}
+  .themebtn{background:rgba(255,255,255,.16);border:0;color:#fff;width:30px;height:30px;border-radius:999px;font-size:14px;cursor:pointer;flex:none}
+
+  main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:14px 14px 90px}
+  .panel{display:none}
+  .panel.active{display:block}
+  .panel>h2{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin:4px 2px 10px}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h3{font-size:16px;margin-bottom:2px}
+  .card .time{font-size:12px;color:var(--muted);font-weight:600}
+  .macros{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;color:#fff}
+  .pill.k{background:var(--accent-dark)} .pill.p{background:var(--green)}
+  .pill.f{background:var(--amber)} .pill.c{background:var(--red)}
+  .opt{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .opt:first-of-type{border-top:0;padding-top:0;margin-top:8px}
+  .opt .lbl{font-weight:700;font-size:13px;color:var(--accent)}
+  .opt ul{margin:4px 0 0;padding-left:17px}
+  .opt li{margin:1px 0}
+
+  /* Checklist */
+  .ck-group{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+  .ck-head{padding:10px 14px;font-family:var(--display);font-weight:700;font-size:13px;
+    letter-spacing:.04em;text-transform:uppercase;color:#fff}
+  .ck-head.meals{background:var(--accent)} .ck-head.habits{background:var(--teal)}
+  .ck{display:flex;align-items:flex-start;gap:11px;padding:11px 14px;border-top:1px solid var(--line);cursor:pointer;user-select:none}
+  .ck:first-child{border-top:0}
+  .box{flex:none;width:23px;height:23px;border-radius:7px;border:2px solid var(--muted);
+    display:grid;place-items:center;margin-top:1px;transition:.12s;background:var(--surface-2)}
+  .box svg{width:14px;height:14px;opacity:0;transform:scale(.5);transition:.12s}
+  .ck.on .box{background:var(--green);border-color:var(--green)}
+  .ck.on .box svg{opacity:1;transform:scale(1)}
+  .ck .t{flex:1}
+  .ck .t b{display:block;font-weight:600;font-size:14.5px}
+  .ck.on .t b{text-decoration:line-through;color:var(--muted)}
+  .ck .t span{font-size:12.5px;color:var(--muted)}
+  .daybar{display:flex;align-items:center;gap:10px;margin:2px 2px 12px}
+  .daybar .date{font-weight:700;font-size:14px}
+  .daybar .count{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:600}
+  .track{height:7px;border-radius:999px;background:var(--line);overflow:hidden;margin:0 2px 14px}
+  .track i{display:block;height:100%;background:var(--green);width:0;transition:.25s}
+
+  /* Train */
+  .split{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .daychip{flex:1;min-width:56px;text-align:center;background:var(--surface);border:1px solid var(--line);
+    border-radius:10px;padding:8px 4px;font-weight:700;font-size:12px}
+  .daychip small{display:block;font-weight:500;color:var(--muted);font-size:10px;margin-top:2px}
+  .ex{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .ex:first-of-type{border-top:0}
+  .ex .sr{color:var(--muted);font-weight:600;white-space:nowrap;font-size:13px}
+  .ssrow{background:var(--accent-soft);border-radius:8px;padding:2px 8px;margin:6px 0}
+  . sstag,.sstag{display:inline-block;font-size:10px;font-weight:800;color:var(--accent);letter-spacing:.05em;margin:4px 0 0}
+  .flag{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:var(--red);border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+
+  /* Plan / roadmap */
+  .stat2{display:flex;gap:10px;margin-bottom:12px}
+  .statbox{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .statbox .big{font-family:var(--display);font-weight:800;font-size:22px}
+  .statbox .cap{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+  .phase{position:relative;padding-left:26px;margin-bottom:14px}
+  .phase::before{content:"";position:absolute;left:7px;top:4px;bottom:-14px;width:2px;background:var(--line)}
+  .phase:last-child::before{display:none}
+  .phase .dot{position:absolute;left:0;top:2px;width:16px;height:16px;border-radius:999px;border:3px solid var(--bg)}
+  .phase h4{font-size:15px}
+  .phase .when{font-size:12px;color:var(--muted);font-weight:600}
+  .phase p{margin:3px 0 0;font-size:13.5px}
+
+  /* Progress */
+  .scan-wrap{overflow-x:auto}
+  table.scan{width:100%;border-collapse:collapse;font-size:13.5px;min-width:300px}
+  table.scan th,table.scan td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+  table.scan th:first-child,table.scan td:first-child{text-align:left;color:var(--muted);font-weight:600}
+  table.scan thead th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  table.scan tbody th{font-weight:600}
+  .latest{color:var(--accent);font-weight:800}
+  svg.spark{width:100%;height:92px;display:block;margin:6px 0 2px}
+  .logform{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .logform input{flex:1;min-width:84px;padding:10px;border:1px solid var(--line);border-radius:10px;
+    background:var(--surface-2);color:var(--ink);font-family:inherit;font-size:15px}
+  .logform button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+  .logrow{display:flex;gap:12px;padding:9px 2px;border-top:1px solid var(--line);font-size:14px}
+  .logrow:first-child{border-top:0}
+  .logrow .d{color:var(--muted);flex:1}
+  .logrow b{font-weight:700}
+  .note{font-size:12.5px;color:var(--muted);margin:2px 2px 10px}
+  .banner{background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent-dark);
+    border-radius:12px;padding:11px 13px;font-size:13.5px;font-weight:600;margin-bottom:12px}
+  :root[data-theme="dark"] .banner,:root:not([data-theme="light"]) .banner{color:var(--ink)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .banner{color:var(--ink)}}
+
+  /* Bottom nav */
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:0 auto;z-index:6;
+    display:flex;background:var(--surface);border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom)}
+  nav.tabs button{flex:1;background:none;border:0;padding:8px 2px 9px;cursor:pointer;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600}
+  nav.tabs button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  nav.tabs button.sel{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="row">
+      <h1>Recomp</h1>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="phasepill">Phase 1 · Recomp</span>
+        <button class="themebtn" id="themebtn" aria-label="Toggle theme">◐</button>
+      </div>
+    </div>
+    <div class="targets">
+      <span><b>1,900</b> kcal</span><span><b>180g</b> protein</span><span><b>10k</b> steps</span><span><b>7h+</b> sleep</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- TODAY -->
+    <section class="panel active" id="today">
+      <div class="banner">Rebuild the muscle, keep stripping fat. The scan says the lever is training consistency — don't break the chain.</div>
+      <div class="daybar"><span class="date" id="todayDate">Today</span><span class="count" id="dayCount">0 / 12</span></div>
+      <div class="track"><i id="dayFill"></i></div>
+
+      <div class="ck-group">
+        <div class="ck-head meals">Meals</div>
+        <div class="ck" data-id="m1"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Morning routine</b><span>500ml water + sea salt, then black coffee</span></div></div>
+        <div class="ck" data-id="m2"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Breakfast</b><span>100g yogurt + 25g Alpino + 3 eggs</span></div></div>
+        <div class="ck" data-id="m3"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Mid-morning snack</b><span>100g yogurt + 25g Alpino</span></div></div>
+        <div class="ck" data-id="m4"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Lunch</b><span>180g chicken + 60g rice + veg + 1 tbsp oil</span></div></div>
+        <div class="ck" data-id="m5"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Post-workout</b><span>Whey + banana (or the choc-milk swap)</span></div></div>
+        <div class="ck" data-id="m6"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Dinner</b><span>Salmon, or chicken + salad</span></div></div>
+      </div>
+
+      <div class="ck-group">
+        <div class="ck-head habits">Daily habits</div>
+        <div class="ck" data-id="h1"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Hit protein (180g)</b><span>the #1 priority — rebuilds muscle</span></div></div>
+        <div class="ck" data-id="h2"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Trained or rest day</b><span>4x/week lifting (or travel circuit)</span></div></div>
+        <div class="ck" data-id="h3"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>10,000 steps</b></div></div>
+        <div class="ck" data-id="h4"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Creatine 5g</b></div></div>
+        <div class="ck" data-id="h5"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Supplements</b><span>D3, fish oil, magnesium, multi</span></div></div>
+        <div class="ck" data-id="h6"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div><div class="t"><b>Sleep 7h+</b></div></div>
+      </div>
+      <p class="note">Boxes reset automatically each morning. Aim for a full green day.</p>
+    </section>
+
+    <!-- MEALS -->
+    <section class="panel" id="meals">
+      <h2>Daily meal plan · ~1,900 kcal · ~170g protein</h2>
+      <div class="card"><h3>Morning routine</h3><div class="time">on waking</div>
+        <ul class="opt" style="border:0;padding:0;margin-top:8px"><li>500ml water + a pinch of sea salt</li><li>1–2 black coffees, then breakfast</li></ul></div>
+
+      <div class="card"><h3>Breakfast</h3><div class="time">7–8am</div>
+        <div class="opt"><div class="lbl">A · your daily</div><ul><li>100g Baladna fat-free yogurt + 25g Alpino</li><li>3 whole eggs (boiled/omelette) — keep the yolks</li></ul>
+          <div class="macros"><span class="pill k">405 kcal</span><span class="pill p">34 P</span><span class="pill f">20 F</span><span class="pill c">19 C</span></div></div>
+        <div class="opt"><div class="lbl">B · travel / no-cook</div><ul><li>100g yogurt + 25g Alpino + 1 whey</li><li>Hotel: grab 3 eggs from the buffet</li></ul>
+          <div class="macros"><span class="pill k">290 kcal</span><span class="pill p">41 P</span><span class="pill f">6 F</span><span class="pill c">20 C</span></div></div>
+      </div>
+
+      <div class="card"><h3>Mid-morning snack</h3><div class="time">~11am</div>
+        <ul class="opt" style="border:0;padding-left:17px;margin-top:8px"><li>100g yogurt + 25g Alpino</li><li>or 1 whey shake + an apple</li></ul>
+        <div class="macros"><span class="pill k">170 kcal</span><span class="pill p">16 P</span><span class="pill f">4 F</span><span class="pill c">18 C</span></div></div>
+
+      <div class="card"><h3>Lunch</h3><div class="time">1–2pm · build-your-own</div>
+        <ul class="opt" style="border:0;padding-left:17px;margin-top:8px"><li>180g chicken (or 150g beef/salmon, 180g tuna)</li><li>60g raw basmati rice (~170g cooked) or 200g sweet potato</li><li>Veg side ~100g (or the cook's mixed veg)</li><li>1 tbsp olive oil</li></ul>
+        <div class="macros"><span class="pill k">560 kcal</span><span class="pill p">50 P</span><span class="pill f">17 F</span><span class="pill c">50 C</span></div></div>
+
+      <div class="card"><h3>Post-workout</h3><div class="time">within 1–2 hrs of training</div>
+        <ul class="opt" style="border:0;padding-left:17px;margin-top:8px"><li>1 whey shake + 1 banana (+ optional milk)</li></ul>
+        <div class="macros"><span class="pill k">295 kcal</span><span class="pill p">33 P</span><span class="pill f">4 F</span><span class="pill c">40 C</span></div></div>
+
+      <div class="card"><h3>Dinner</h3><div class="time">7–8pm</div>
+        <div class="opt"><div class="lbl">A · fish (2–3x/week)</div><ul><li>150g salmon, baked with herbs + lemon</li><li>1 wrap OR 40g raw rice (~100g cooked)</li><li>Small veg side ~100g</li></ul>
+          <div class="macros"><span class="pill k">460 kcal</span><span class="pill p">34 P</span><span class="pill f">20 F</span><span class="pill c">38 C</span></div></div>
+        <div class="opt"><div class="lbl">B · lean</div><ul><li>180g chicken breast</li><li>Side salad (a normal side)</li><li>2 slices protein bread</li></ul>
+          <div class="macros"><span class="pill k">470 kcal</span><span class="pill p">40 P</span><span class="pill f">12 F</span><span class="pill c">38 C</span></div></div>
+      </div>
+
+      <div class="card" style="border-color:var(--amber)"><h3>Chocolate-milk swap</h3>
+        <p style="margin:6px 0 0;font-size:13.5px">Mazzraty PRO (360ml) = ~367 kcal, 36g protein, ~22g added sugar. Good 2–3x/week, best after training. <b>On days you drink it, skip the post-workout whey shake</b> — the milk IS your post-workout. One in, one out.</p></div>
+
+      <div class="card" style="border-color:var(--green)"><h3>The rules that matter</h3>
+        <ul style="margin:6px 0 0;padding-left:17px;font-size:13.5px"><li><b>Protein is #1</b> — never miss 180g.</li><li>Weigh the cereal — it's calorie-dense.</li><li>Veg is a side, not a mountain.</li><li>80/20: most meals on plan, don't chase perfect.</li></ul></div>
+    </section>
+
+    <!-- TRAIN -->
+    <section class="panel" id="train">
+      <h2>Training</h2>
+      <div class="split">
+        <div class="daychip">Push<small>chest/sh/tri</small></div>
+        <div class="daychip">Pull<small>back/bi/abs</small></div>
+        <div class="daychip">Legs<small>quad/ham</small></div>
+        <div class="daychip">Full<small>body</small></div>
+        <div class="daychip">Rest<small>walk</small></div>
+      </div>
+      <p class="note">4 lifts a week, rotating. Lift heavy-ish (6–12 reps), add a rep or a little weight each week. Shaded rows = superset (do both back-to-back, rest after the pair). <span class="flag">DROP SET</span> = last set only, machines only.</p>
+
+      <div class="card"><h3>Pull day</h3><div class="time">back · biceps · abs</div>
+        <div class="ex"><span>Pull-up work (negatives/banded)</span><span class="sr">3–4 × 3–5</span></div>
+        <div class="ex"><span>Lat pulldown <span class="flag">DROP</span></span><span class="sr">4 × 8–12</span></div>
+        <div class="ex"><span>Chest-supported row <span class="flag">DROP</span></span><span class="sr">3 × 10–12</span></div>
+        <div class="ssrow"><span class="sstag">SUPERSET A</span>
+          <div class="ex"><span>Face pull</span><span class="sr">3 × 12–15</span></div>
+          <div class="ex"><span>Barbell curl</span><span class="sr">3 × 8–12</span></div></div>
+        <div class="ssrow"><span class="sstag">SUPERSET B</span>
+          <div class="ex"><span>Dumbbell shrug</span><span class="sr">3 × 12–15</span></div>
+          <div class="ex"><span>Hammer curl</span><span class="sr">3 × 10–12</span></div></div>
+        <div class="ssrow"><span class="sstag">SUPERSET C · abs</span>
+          <div class="ex"><span>Cable crunch</span><span class="sr">3 × 12–15</span></div>
+          <div class="ex"><span>Hanging leg raise</span><span class="sr">3 × 10–15</span></div></div>
+      </div>
+
+      <div class="card"><h3>Push day</h3><div class="time">chest · shoulders · triceps</div>
+        <div class="ex"><span>Smith machine bench press</span><span class="sr">4 × 6–10</span></div>
+        <div class="ex"><span>Incline dumbbell press</span><span class="sr">3 × 8–12</span></div>
+        <div class="ex"><span>Cable fly</span><span class="sr">3 × 12–15</span></div>
+        <div class="ex"><span>Seated shoulder press</span><span class="sr">3 × 8–12</span></div>
+        <div class="ssrow"><span class="sstag">SUPERSET</span>
+          <div class="ex"><span>Lateral raise</span><span class="sr">3 × 12–15</span></div>
+          <div class="ex"><span>Tricep pushdown</span><span class="sr">3 × 10–15</span></div></div>
+        <div class="ssrow"><span class="sstag">SUPERSET</span>
+          <div class="ex"><span>1-arm cable lateral raise</span><span class="sr">3 × 12–15</span></div>
+          <div class="ex"><span>Overhead cable extension</span><span class="sr">3 × 10–15</span></div></div>
+      </div>
+
+      <div class="card"><h3>Legs day</h3><div class="time">quads · hams · calves</div>
+        <div class="ex"><span>Smith machine squat</span><span class="sr">4 × 6–10</span></div>
+        <div class="ex"><span>Walking lunge / split squat</span><span class="sr">3 × 10–12</span></div>
+        <div class="ssrow"><span class="sstag">SUPERSET</span>
+          <div class="ex"><span>Leg extension</span><span class="sr">3 × 12–15</span></div>
+          <div class="ex"><span>Seated leg curl</span><span class="sr">3 × 10–15</span></div></div>
+        <div class="ex"><span>Back extension (weighted)</span><span class="sr">3 × 12–15</span></div>
+        <div class="ex"><span>Standing calf raise</span><span class="sr">4 × 12–20</span></div>
+        <div class="ex"><span>Cable woodchopper</span><span class="sr">3 × 10–12/side</span></div>
+      </div>
+
+      <div class="card"><h3>Full body</h3><div class="time">the 4th session</div>
+        <div class="ex"><span>Incline dumbbell press</span><span class="sr">3 × 8–12</span></div>
+        <div class="ex"><span>Lat pulldown</span><span class="sr">3 × 8–12</span></div>
+        <div class="ex"><span>Smith squat / leg press</span><span class="sr">3 × 10–12</span></div>
+        <div class="ex"><span>Dumbbell shoulder press</span><span class="sr">3 × 8–12</span></div>
+        <div class="ssrow"><span class="sstag">SUPERSET</span>
+          <div class="ex"><span>Cable bicep curl</span><span class="sr">3 × 10–12</span></div>
+          <div class="ex"><span>Tricep pushdown</span><span class="sr">3 × 10–12</span></div></div>
+        <div class="ex"><span>Lateral raise</span><span class="sr">3 × 12–15</span></div>
+      </div>
+
+      <div class="card" style="border-color:var(--amber)"><h3>Travel circuit</h3><div class="time">no gym · 3 rounds · 3x/week</div>
+        <div class="ex"><span>Push-ups</span><span class="sr">3–4 × max</span></div>
+        <div class="ex"><span>Bodyweight / split squats</span><span class="sr">4 × 15–20</span></div>
+        <div class="ex"><span>Pike push-ups</span><span class="sr">3 sets</span></div>
+        <div class="ex"><span>Chair / bench dips</span><span class="sr">3 × max</span></div>
+        <div class="ex"><span>Backpack rows / towel rows</span><span class="sr">3 sets</span></div>
+        <div class="ex"><span>Plank + lying leg raises</span><span class="sr">3 each</span></div>
+        <p class="note" style="margin-top:8px">Hotel has a gym? Do a dumbbell version of your split instead. Walk 12–15k on travel days.</p>
+      </div>
+    </section>
+
+    <!-- PLAN -->
+    <section class="panel" id="plan">
+      <h2>Where you are → where you're going</h2>
+      <div class="stat2">
+        <div class="statbox"><div class="big tnum">20.6%</div><div class="cap">body fat now</div></div>
+        <div class="statbox"><div class="big tnum">~11%</div><div class="cap">goal body fat</div></div>
+      </div>
+      <div class="stat2">
+        <div class="statbox"><div class="big tnum">33.9</div><div class="cap">kg muscle now</div></div>
+        <div class="statbox"><div class="big tnum">~40</div><div class="cap">kg muscle goal</div></div>
+      </div>
+      <p class="note">The goal is lean <b>and</b> muscular — not skinny. That means losing ~7kg of fat <b>and</b> adding ~5–6kg of muscle. The fat is months; the muscle is the slow part (years of consistent cycles).</p>
+
+      <h2 style="margin-top:16px">The roadmap</h2>
+      <div class="phase"><span class="dot" style="background:var(--green)"></span><h4>1 · Recomp / Cut</h4><div class="when">Now → ~April 2027</div><p>~2,000 kcal, 180g protein, lift 4x. Rebuild the lost muscle, get lean (abs emerging). <b>You are here.</b></p></div>
+      <div class="phase"><span class="dot" style="background:var(--amber)"></span><h4>2 · Lean Bulk</h4><div class="when">~April → ~October 2027</div><p>Slight surplus (~2,400). Build new muscle; accept a little fat gain — that's the point.</p></div>
+      <div class="phase"><span class="dot" style="background:var(--accent)"></span><h4>3 · Cut</h4><div class="when">~October 2027 → early 2028</div><p>Deficit again, protein high. Strip the bulk fat and reveal the new muscle. Leaner <b>and</b> bigger.</p></div>
+      <div class="phase"><span class="dot" style="background:var(--teal)"></span><h4>4 · Repeat</h4><div class="when">2028+</div><p>Bulk → cut cycles. Each one adds muscle you keep — progressively toward the goal physique (full look ~2028–29).</p></div>
+
+      <div class="card" style="margin-top:4px"><h3>Two modes</h3>
+        <p style="margin:6px 0 0;font-size:13.5px"><b style="color:var(--green)">HOME:</b> ~2,000 kcal, 180g protein, lift 4x, be strict.<br><b style="color:var(--amber)">TRAVEL:</b> maintain not gain, protein-first, 3x bodyweight circuit, walk lots, enjoy it.</p></div>
+      <div class="banner" style="margin-top:0">The one rule: don't miss training — including the circuit on trips. That decides every scan.</div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section class="panel" id="progress">
+      <h2>Body-composition scans</h2>
+      <svg class="spark" id="spark" viewBox="0 0 300 92" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="scan-wrap"><table class="scan">
+        <thead><tr><th>Metric</th><th>Jun 5</th><th>Jul 21</th><th class="latest">Dec 11</th></tr></thead>
+        <tbody>
+          <tr><th>Weight (kg)</th><td class="tnum">79.7</td><td class="tnum">79.2</td><td class="tnum latest">74.9</td></tr>
+          <tr><th>Body fat %</th><td class="tnum">23.7</td><td class="tnum">21.5</td><td class="tnum latest">20.6</td></tr>
+          <tr><th>Muscle (kg)</th><td class="tnum">34.6</td><td class="tnum">35.6</td><td class="tnum latest">33.9</td></tr>
+          <tr><th>Visceral fat</th><td class="tnum">88</td><td class="tnum">78</td><td class="tnum latest">70</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Weight &amp; visceral fat trending down nicely. Muscle dipped (the stop-start months) — Phase 1 rebuilds it. <b>Next scan: early February</b>, same conditions.</p>
+
+      <h2 style="margin-top:16px">Weigh-in log</h2>
+      <p class="note">Sunday mornings, fasted, after the toilet. Waist at the navel.</p>
+      <div class="logform">
+        <input type="number" id="inW" inputmode="decimal" placeholder="Weight kg" step="0.1">
+        <input type="number" id="inWa" inputmode="decimal" placeholder="Waist cm" step="0.1">
+        <button id="addLog">Add</button>
+      </div>
+      <div class="card" id="logList" style="padding:4px 14px"></div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="nav">
+    <button data-tab="today" class="sel"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Today</button>
+    <button data-tab="meals"><svg viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h0a2 2 0 0 0 2-2V2"/><path d="M5 2v20"/><path d="M19 15V2a4 4 0 0 0-3 3.87V11c0 .5.5 1 1 1h2z"/><path d="M19 12v10"/></svg>Meals</button>
+    <button data-tab="train"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11"/><path d="M21 21l-1-1"/><path d="M3 3l1 1"/><path d="M18 22l4-4"/><path d="M2 6l4-4"/><path d="M3 10l7-7"/><path d="M14 21l7-7"/></svg>Train</button>
+    <button data-tab="plan"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Plan</button>
+    <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M19 9l-5 5-4-4-3 3"/></svg>Progress</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LS = {
+    get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+    set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  };
+
+  /* ---- Theme ---- */
+  var tb=document.getElementById('themebtn');
+  var savedTheme=LS.get('recomp_theme',null);
+  if(savedTheme){document.documentElement.setAttribute('data-theme',savedTheme);}
+  tb.addEventListener('click',function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    var isDark = cur ? cur==='dark' : window.matchMedia('(prefers-color-scheme:dark)').matches;
+    var next=isDark?'light':'dark';
+    document.documentElement.setAttribute('data-theme',next);LS.set('recomp_theme',next);
+  });
+
+  /* ---- Tabs ---- */
+  var nav=document.getElementById('nav');
+  var panels=document.querySelectorAll('.panel');
+  nav.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    var id=b.getAttribute('data-tab');
+    panels.forEach(function(p){p.classList.toggle('active',p.id===id);});
+    nav.querySelectorAll('button').forEach(function(x){x.classList.toggle('sel',x===b);});
+    document.querySelector('main').scrollTop=0;
+  });
+
+  /* ---- Daily checklist (resets per calendar day) ---- */
+  function todayKey(){var d=new Date();return 'recomp_ck_'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+  var cks=document.querySelectorAll('.ck');
+  var state=LS.get(todayKey(),{});
+  var dEl=document.getElementById('todayDate');
+  try{dEl.textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});}catch(e){}
+  function refreshCount(){
+    var done=0;cks.forEach(function(c){if(c.classList.contains('on'))done++;});
+    document.getElementById('dayCount').textContent=done+' / '+cks.length;
+    document.getElementById('dayFill').style.width=(done/cks.length*100)+'%';
+  }
+  cks.forEach(function(c){
+    var id=c.getAttribute('data-id');
+    if(state[id])c.classList.add('on');
+    c.addEventListener('click',function(){
+      c.classList.toggle('on');
+      state[id]=c.classList.contains('on');
+      LS.set(todayKey(),state);refreshCount();
+    });
+  });
+  refreshCount();
+
+  /* ---- Weigh-in log ---- */
+  var scans=[
+    {date:'Jun 5',  w:79.7, wa:99},
+    {date:'Jul 21', w:79.2, wa:100},
+    {date:'Dec 11', w:74.9, wa:95}
+  ];
+  var log=LS.get('recomp_weighins',[]);
+  var listEl=document.getElementById('logList');
+  function renderLog(){
+    if(!log.length){listEl.innerHTML='<p class="note" style="padding:10px 0">No weigh-ins yet. Add your first on Sunday.</p>';}
+    else{
+      listEl.innerHTML=log.slice().reverse().map(function(r){
+        return '<div class="logrow"><span class="d">'+r.date+'</span><b>'+r.w+' kg</b>'+(r.wa?'<b>'+r.wa+' cm</b>':'')+'</div>';
+      }).join('');
+    }
+    drawSpark();
+  }
+  document.getElementById('addLog').addEventListener('click',function(){
+    var w=parseFloat(document.getElementById('inW').value);
+    var wa=parseFloat(document.getElementById('inWa').value);
+    if(!w||w<40||w>160){document.getElementById('inW').focus();return;}
+    var d=new Date();var ds=d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+    log.push({date:ds,w:Math.round(w*10)/10,wa:wa?Math.round(wa*10)/10:null});
+    LS.set('recomp_weighins',log);
+    document.getElementById('inW').value='';document.getElementById('inWa').value='';
+    renderLog();
+  });
+
+  /* ---- Weight sparkline (scans + logged weigh-ins) ---- */
+  function drawSpark(){
+    var svg=document.getElementById('spark');
+    var pts=scans.map(function(s){return s.w;}).concat(log.map(function(r){return r.w;}));
+    if(pts.length<2){svg.innerHTML='';return;}
+    var min=Math.min.apply(null,pts)-0.5, max=Math.max.apply(null,pts)+0.5;
+    var W=300,H=92,pad=8,n=pts.length;
+    var x=function(i){return pad+(W-2*pad)*(n===1?0:i/(n-1));};
+    var y=function(v){return pad+(H-2*pad)*(1-(v-min)/(max-min));};
+    var d='';pts.forEach(function(v,i){d+=(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)+' ';});
+    var area=d+'L'+x(n-1).toFixed(1)+' '+(H-pad)+' L'+x(0).toFixed(1)+' '+(H-pad)+' Z';
+    var accent=getComputedStyle(document.documentElement).getPropertyValue('--accent')||'#185FA5';
+    svg.innerHTML=
+      '<path d="'+area+'" fill="'+accent.trim()+'" opacity="0.12"/>'+
+      '<path d="'+d+'" fill="none" stroke="'+accent.trim()+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+      '<circle cx="'+x(n-1).toFixed(1)+'" cy="'+y(pts[n-1]).toFixed(1)+'" r="3.5" fill="'+accent.trim()+'"/>';
+  }
+  renderLog();
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body>
+</html>
